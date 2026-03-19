@@ -1,0 +1,23 @@
+[
+  { "IntelMark": "4LYR-F1_1.6", "AsmlMark": "SF1u60-X/Y" },
+  { "IntelMark": "4LYR-F1_2",   "AsmlMark": "SF2u00-X/Y" },
+  { "IntelMark": "4LYR-F1_2.28","AsmlMark": "SF2u28-X/Y" },
+  { "IntelMark": "4LYR-F1_2.3", "AsmlMark": "SF2u30-X/Y" },
+  { "IntelMark": "4LYR-F1_3.2", "AsmlMark": "SF3u20-X/Y" },
+  { "IntelMark": "4LYR-F1_5",   "AsmlMark": "SF5u00-X/Y" },
+  { "IntelMark": "4LYR-CF_1.6", "AsmlMark": "SSF1u6X/Y" },
+  { "IntelMark": "4LYR-CF_2",   "AsmlMark": "SSF2u0X/Y" },
+  { "IntelMark": "4LYR-CF_2.3", "AsmlMark": "SSF2u3X/Y" },
+  { "IntelMark": "4LYR-CF_3.2", "AsmlMark": "SSF3u2X/Y" },
+  { "IntelMark": "4LYR-CF_5",   "AsmlMark": "SSF5u0X/Y" },
+  { "IntelMark": "3LYR-CF_1.6", "AsmlMark": "RSF1u6X/Y" },
+  { "IntelMark": "3LYR-CF_2",   "AsmlMark": "RSF2u0X/Y" },
+  { "IntelMark": "3LYR-CF_2.3", "AsmlMark": "RSF2u3X/Y" },
+  { "IntelMark": "3LYR-CF_3.2", "AsmlMark": "RSF3u2X/Y" },
+  { "IntelMark": "BV_2.8",      "AsmlMark": "BF2u8V" },
+  { "IntelMark": "BH_2.8",      "AsmlMark": "BF2u8H" },
+  { "IntelMark": "BV_2.3",      "AsmlMark": "BF2u3V" },
+  { "IntelMark": "BH_2.3",      "AsmlMark": "BF2u3H" },
+  { "IntelMark": "BV_3.2",      "AsmlMark": "BF3u2V" },
+  { "IntelMark": "BH_3.2",      "AsmlMark": "BF3u2H" }
+]

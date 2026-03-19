@@ -1,0 +1,336 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SSO Algorithm</title>
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --paper: #ffffff;
+      --text: #1f2937;
+      --muted: #4b5563;
+      --border: #e5e7eb;
+      --accent: #0f766e;
+      --code-bg: #f3f4f6;
+    }
+    html, body { margin: 0; padding: 0; background: radial-gradient(circle at 15% 0%, #eef7ff 0%, var(--bg) 45%, #f5f9f7 100%); color: var(--text); }
+    body { font-family: Segoe UI, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; line-height: 1.65; }
+    main { max-width: 920px; margin: 3rem auto; padding: 2.5rem 2rem; background: var(--paper); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08); }
+    h1, h2, h3, h4 { line-height: 1.25; color: #111827; margin-top: 1.8em; }
+    h1 { font-size: 2rem; border-bottom: 2px solid var(--border); padding-bottom: 0.45rem; margin-top: 0; }
+    h2 { font-size: 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.3rem; }
+    h3 { font-size: 1.2rem; }
+    p, li { color: var(--text); }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    blockquote {
+      margin: 1.1rem 0;
+      padding: 0.8rem 1rem;
+      border-left: 4px solid var(--accent);
+      background: #f0fdfa;
+      color: #134e4a;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: var(--code-bg);
+      padding: 0.15rem 0.35rem;
+      border-radius: 6px;
+      font-size: 0.92em;
+    }
+    pre {
+      background: #111827;
+      color: #f9fafb;
+      padding: 1rem;
+      border-radius: 10px;
+      overflow-x: auto;
+    }
+    pre code { background: transparent; padding: 0; color: inherit; }
+    table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+    th, td { border: 1px solid var(--border); padding: 0.55rem 0.7rem; text-align: left; }
+    th { background: #f9fafb; }
+    hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+    @media (max-width: 768px) {
+      main { margin: 1rem; padding: 1.2rem 1rem; }
+      h1 { font-size: 1.6rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+<h1>SSO Sample Plan Optimization Methodology and Algorithm (Code-Exact)</h1>
+<h2>Scope</h2>
+<p>This document describes the <strong>actual implemented optimization pipeline</strong> used by the Sampling Scheme generator in this repository (not a theoretical/legacy GA design).</p>
+<p>Primary implementation files:</p>
+<ul>
+<li><code>SamplingSchemeTab.xaml.cs</code></li>
+<li><code>GeneticSamplingOptimizer.cs</code></li>
+<li><code>SamplingOptimizer.cs</code></li>
+<li><code>WaferSamplingParameters.cs</code></li>
+<li><code>WaferGridGenerator.cs</code></li>
+<li><code>CartesianPolynomials.cs</code></li>
+<li><code>ZernikePolynomials.cs</code></li>
+<li><code>AlignmentSamplingSchemeXmlWriter.cs</code></li>
+</ul>
+<hr>
+<h2>1) End-to-End Methodology</h2>
+<h3>1.1 Operator inputs (UI)</h3>
+<p>From <code>SamplingSchemeTab.xaml</code> + <code>BuildParameters()</code>:</p>
+<ul>
+<li><code>EdgeClearanceMm</code> (default <code>3.0</code>)</li>
+<li><code>ShotMap</code> (<code>FULL</code>, <code>Primary</code>, <code>Intermediate</code>)</li>
+<li><code>InterfieldModel</code> (<code>SixPar</code>, <code>Howa2</code>, <code>Howa3</code>, <code>Howa4</code>, <code>Howa5</code>)</li>
+<li><code>PolynomialBasis</code> (<code>Cartesian</code> or <code>Zernike</code>)</li>
+<li><code>TotalSamplingPoints</code> (default <code>80</code>)</li>
+<li><code>SpreadWeight</code> (slider <code>0..1</code>, default <code>0.3</code>)</li>
+<li><code>RecipeName</code></li>
+</ul>
+<h3>1.2 Geometry and candidate populations</h3>
+<p>In <code>PreviewButton_Click</code>:</p>
+<ol>
+<li>Read SNDS geometric data (<code>GeneralSndsData.GetGeneralSndsData</code>):<ul>
+<li><code>FieldWidth</code>, <code>FieldHeight</code>, <code>GridShiftX</code>, <code>GridShiftY</code></li>
+</ul>
+</li>
+<li>Read shot-map coordinates (<code>GetShotMapCoordinates</code>) for selected layer.</li>
+<li>Build:<ul>
+<li><code>_allShotMapFields</code>: all shot-map field centers (no edge-clearance filter)</li>
+<li><code>_allValidFields</code>: eligible centers filtered by <code>EdgeClearanceMm</code></li>
+</ul>
+</li>
+<li>Set <code>usableRadius = 150.0 - EdgeClearanceMm</code> (mm).</li>
+<li>Parse selected strategy marks (<code>IntelMarkSndsData.GetIntelMarkSndsData</code> + conversion to ASML mark names).</li>
+<li>For each mark type, build unique intrafield offsets:<ul>
+<li><code>(IntrafieldX, IntrafieldY)</code> zipped, rounded to 0.1, distinct.</li>
+<li>Fallback to <code>(0,0)</code> if none.</li>
+</ul>
+</li>
+</ol>
+<h3>1.3 Per-mark independent optimization</h3>
+<p>For each mark-type position set, call:
+<code>GeneticSamplingOptimizer.Optimize(allValidFields, positions, TotalSamplingPoints, usableRadius, parameters, nmuPopulation)</code></p>
+<p>Important: optimization is run <strong>independently per mark type</strong>; each type gets <code>TotalSamplingPoints</code> selected absolute mark locations.</p>
+<h3>1.4 Diagnostics and output</h3>
+<p>After optimization:</p>
+<ul>
+<li>Render wafer map with selected <code>(WaferX, WaferY)</code> points.</li>
+<li>Compute nMU diagnostics per mark type:
+<code>SamplingOptimizer.ComputeNmuStatistics(...)</code></li>
+<li>On write: serialize selected marks into ASML sampling XML via <code>BuildAndWriteScattered(...)</code>.</li>
+</ul>
+<hr>
+<h2>2) Core Algorithm Actually Used (<code>GeneticSamplingOptimizer</code>)</h2>
+<p>Although class/UI text says &quot;genetic algorithm&quot;, current implementation is a <strong>4-phase deterministic hybrid</strong>:</p>
+<ol>
+<li>Candidate pool generation  </li>
+<li>Farthest-point initialization from wafer edge  </li>
+<li>Neighborhood restriction via swap radius  </li>
+<li>Constrained Fedorov exchange with rank-1 inverse updates and spread-aware scoring</li>
+</ol>
+<p>No population, crossover, or mutation are used in this implementation.</p>
+<hr>
+<h2>3) Detailed Algorithm Steps</h2>
+<h2>Step A - Precondition checks</h2>
+<p>In <code>Optimize(...)</code>:</p>
+<ul>
+<li>If <code>count &lt; MinFieldsRequired</code>, throw.</li>
+<li>Build all valid mark candidates:<ul>
+<li>For each field center <code>(fx, fy)</code> and each intrafield slot <code>(ifx, ify)</code>:<ul>
+<li><code>wx = fx + ifx</code>, <code>wy = fy + ify</code></li>
+<li>keep if <code>wx^2 + wy^2 &lt;= usableRadius^2</code></li>
+</ul>
+</li>
+</ul>
+</li>
+<li>If candidate count <code>&lt;= count</code>, return all candidates (no optimization needed).</li>
+</ul>
+<p>Output candidate record:
+<code>ScatteredMark(FieldIndex, SlotIndex, WaferX, WaferY)</code></p>
+<h2>Step B - Basis precomputation</h2>
+<p>For each candidate <code>i</code>, compute basis vector:
+<code>phi_i = SamplingOptimizer.EvaluateBasisAt(WaferX_i, WaferY_i, parameters)</code></p>
+<p><code>p = NumBasisPerDirection</code> where:</p>
+<ul>
+<li><code>SixPar</code>: 3</li>
+<li><code>Howa2</code>: 6</li>
+<li><code>Howa3</code>: 10</li>
+<li><code>Howa4</code>: 15</li>
+<li><code>Howa5</code>: 21</li>
+</ul>
+<h2>Step C - Phase 1 initialization (maximin from edge)</h2>
+<p><code>FarthestPointFromEdge(...)</code>:</p>
+<ol>
+<li>Seed = candidate with max radial distance (<code>max(x^2+y^2)</code>).</li>
+<li>Maintain <code>minDist2[i] = min distance^2 from candidate i to any selected point</code>.</li>
+<li>Iteratively select the unselected point with maximum <code>minDist2</code>.</li>
+</ol>
+<p>Result: Poisson-disk-like spread over wafer extent.</p>
+<h2>Step D - Phase 2 swap radius calibration</h2>
+<p>Compute <code>medianNNDist</code> among currently selected marks (nearest-neighbor distances).</p>
+<p>Model-based swap radius fraction:</p>
+<ul>
+<li><code>SixPar</code>: 0.6</li>
+<li><code>Howa2</code>: 0.7</li>
+<li><code>Howa3</code>: 0.8</li>
+<li><code>Howa4</code>: 0.9</li>
+<li><code>Howa5</code>: 1.0</li>
+</ul>
+<p><code>swapRadius = medianNNDist * fraction</code></p>
+<p>Interpretation: higher-order models permit broader relocation during refinement.</p>
+<h2>Step E - Phase 3 local neighborhoods</h2>
+<p>For each selected slot <code>si</code>, build candidate neighbors:</p>
+<ul>
+<li>all unselected candidates within <code>swapRadius</code> of current selected mark at slot <code>si</code>.</li>
+</ul>
+<p>This constrains replacements to local moves and preserves global distribution.</p>
+<h2>Step F - Phase 4 constrained Fedorov exchange</h2>
+<p>Initialize information matrix inverse:</p>
+<p><code>XTX = sum(phi_sel * phi_sel^T) + 1e-9 * I</code>
+<code>inv = (XTX)^-1</code></p>
+<p>Then perform up to 5 passes. For each selected slot <code>si</code>:</p>
+<ol>
+<li>Current selected mark index <code>sIdx</code>, basis <code>phiS</code>.</li>
+<li>Compute leverage term:<ul>
+<li><code>qS = phiS^T inv phiS</code></li>
+</ul>
+</li>
+<li>Compute optional spread term:<ul>
+<li><code>spreadS = minDistToOtherSelected(sIdx, excluding slot si) / medianNNDist</code></li>
+</ul>
+</li>
+<li>Current score:<ul>
+<li><code>scoreCurrent = qS + SpreadWeight * spreadS</code></li>
+</ul>
+</li>
+<li>For each neighbor candidate <code>ci</code> in neighborhood:<ul>
+<li><code>qC = phiC^T inv phiC</code></li>
+<li><code>spreadC = minDistToOtherSelected(ci, excluding slot si) / medianNNDist</code></li>
+<li><code>scoreCandidate = qC + SpreadWeight * spreadC</code></li>
+<li>accept best candidate if <code>scoreCandidate &gt; scoreCurrent + 1e-9</code></li>
+</ul>
+</li>
+<li>If swap accepted:<ul>
+<li>update selected set</li>
+<li>update inverse with rank-1 remove/add:<ul>
+<li><code>inv &lt;- RankOneRemove(inv, phiS)</code></li>
+<li><code>inv &lt;- RankOneAdd(inv, phiBest)</code></li>
+</ul>
+</li>
+</ul>
+</li>
+</ol>
+<p>Stop when no swap improves any slot or max passes reached.</p>
+<h3>Rank-1 update formulas</h3>
+<p>Let <code>q = v^T inv v</code>, <code>w = inv v</code>.</p>
+<p>Add row (<code>XTX + vv^T</code>):
+<code>inv_new = inv - (w w^T) / (1 + q)</code></p>
+<p>Remove row (<code>XTX - vv^T</code>):
+<code>inv_new = inv - scale * (w w^T)</code> where <code>scale = -1 / (1 - q)</code><br>(guard: if denominator near zero, keep current inverse).</p>
+<hr>
+<h2>4) Objective Being Optimized</h2>
+<p>This implementation optimizes a <strong>blended local swap score</strong>:</p>
+<p><code>score = leverage + SpreadWeight * normalizedNearestNeighborDistance</code></p>
+<p>Where:</p>
+<ul>
+<li><code>leverage = phi^T (XTX^-1) phi</code> (D-optimal information contribution proxy)</li>
+<li><code>normalizedNearestNeighborDistance = minDistToSelected / medianNNDist</code></li>
+</ul>
+<p>Meaning:</p>
+<ul>
+<li><code>SpreadWeight = 0</code>: pure D-optimal leverage pressure (can cluster)</li>
+<li>higher <code>SpreadWeight</code>: stronger anti-clustering pressure</li>
+</ul>
+<p>Default UI value is <code>0.3</code> (recommended range in UI tooltip is <code>0.2-0.4</code>).</p>
+<hr>
+<h2>5) Basis and Model Mathematics</h2>
+<h3>Cartesian basis (<code>CartesianPolynomials</code>)</h3>
+<ul>
+<li>Coordinates normalized by wafer radius (<code>x/150</code>, <code>y/150</code>)</li>
+<li>Uses all monomials <code>x^a y^b</code> where <code>a+b &lt;= order</code></li>
+<li>Term count: <code>(order+1)(order+2)/2</code></li>
+</ul>
+<h3>Zernike basis (<code>ZernikePolynomials</code>)</h3>
+<ul>
+<li>Uses Noll-indexed Zernike modes on unit disk (<code>rho = r/150</code>, <code>phi = atan2(y,x)</code>)</li>
+<li>Same term count for each order as Cartesian mode count.</li>
+</ul>
+<h3>Model orders and term counts</h3>
+<ul>
+<li><code>SixPar</code> -&gt; order 1 -&gt; 3 terms per direction (6 total X+Y)</li>
+<li><code>Howa2</code> -&gt; order 2 -&gt; 6 terms per direction (12 total)</li>
+<li><code>Howa3</code> -&gt; order 3 -&gt; 10 terms per direction (20 total)</li>
+<li><code>Howa4</code> -&gt; order 4 -&gt; 15 terms per direction (30 total)</li>
+<li><code>Howa5</code> -&gt; order 5 -&gt; 21 terms per direction (42 total)</li>
+</ul>
+<p>Minimum required fields are identical to per-direction term counts.</p>
+<hr>
+<h2>6) nMU Evaluation (Post-Optimization Diagnostic)</h2>
+<p><code>SamplingOptimizer.ComputeNmuStatistics(...)</code> computes:</p>
+<ul>
+<li><code>nMU(x) = sqrt(phi(x)^T (Phi_sel^T Phi_sel)^-1 phi(x))</code></li>
+<li><code>MaxNmu</code>, <code>MeanNmu</code>, <code>RmsNmu</code></li>
+<li>selected-set nMU summaries</li>
+</ul>
+<p>The UI currently displays <code>Max nMU X</code> and <code>Max nMU Y</code> after preview.</p>
+<hr>
+<h2>7) Operational Characteristics and Constraints</h2>
+<ul>
+<li>Runtime complexity (per comments): roughly <code>O(count * neighbors * p^2)</code> per refinement pass.</li>
+<li>Selection is deterministic for same inputs (no random sampling in current optimizer).</li>
+<li>Optimization is per mark type; X and Y marks are optimized in separate runs.</li>
+<li>Candidate pool obeys wafer usable radius only.</li>
+<li>Output includes both absolute mark position and field-center position per selected mark.</li>
+</ul>
+<hr>
+<h2>8) Important Implementation Notes (Exact Current Behavior)</h2>
+<ol>
+<li><strong>Naming mismatch:</strong> <code>GeneticSamplingOptimizer</code> is not genetic in current code path.</li>
+<li><strong>Unused parameter:</strong> <code>nmuPopulation</code> is passed to <code>Optimize(...)</code> but not used internally.</li>
+<li><strong>Legacy path exists:</strong> <code>SamplingOptimizer</code> still contains older geometric + D-optimal field-center logic; Sampling Scheme tab uses <code>GeneticSamplingOptimizer</code> directly.</li>
+<li><strong>Early singular handling:</strong> if initial inverse computation fails in constrained exchange, optimizer returns current initialization result.</li>
+</ol>
+<hr>
+<h2>9) Pseudocode (faithful to current code)</h2>
+<pre><code class="language-text">INPUT: fields, intrafieldSlots, count, usableRadius, params
+
+candidates = {(field + slot) inside usableRadius}
+if |candidates| &lt;= count: return candidates
+
+phi[i] = basis(candidates[i])
+
+selected = farthest_point_from_outer_edge(candidates, count)
+
+medianNNDist = median_nearest_neighbor_distance(selected)
+swapRadius = medianNNDist * model_fraction(params.InterfieldModel)
+neighbors[slot] = unselected candidates within swapRadius of selected[slot]
+
+inv = inverse(sum(phi[s]phi[s]^T + eps*I))
+repeat up to 5 passes while improvements exist:
+  for each selected slot si:
+    score_current = q(selected[si], inv) + spread_weight * spread_norm(selected[si], exclude si)
+    best = none
+    for each candidate c in neighbors[si]:
+      score_c = q(c, inv) + spread_weight * spread_norm(c, exclude si)
+      if score_c &gt; score_current + tol: best = c
+    if best exists:
+      inv = rank_one_remove(inv, phi[selected[si]])
+      replace selected[si] with best
+      inv = rank_one_add(inv, phi[best])
+
+return selected marks
+</code></pre>
+<hr>
+<h2>10) Practical Interpretation</h2>
+<p>The current optimizer is a <strong>space-filling constrained D-opt refinement</strong>:</p>
+<ul>
+<li>It first guarantees broad wafer coverage.</li>
+<li>Then it performs model-aware local improvements to increase information quality.</li>
+<li><code>SpreadWeight</code> is the explicit control that trades pure nMU-optimal leverage against anti-clustering.</li>
+</ul>
+<p>So, the implemented methodology for sample plan optimization is best described as:</p>
+<p><strong>Farthest-point space-filling initialization + neighborhood-constrained Fedorov exchange with rank-1 matrix updates and optional spread regularization.</strong></p>
+
+
+  </main>
+</body>
+</html>

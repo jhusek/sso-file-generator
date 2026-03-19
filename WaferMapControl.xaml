@@ -1,0 +1,16 @@
+<UserControl x:Class="SsoTemplateFileGenerator.WaferMapControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             MinWidth="200" MinHeight="200"
+             Background="White">
+    <Grid>
+        <Canvas x:Name="MapCanvas"
+                ClipToBounds="True"
+                SizeChanged="MapCanvas_SizeChanged"/>
+        <TextBlock x:Name="EmptyLabel"
+                   Text="Load SNDS file and click Preview to see wafer map"
+                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                   Foreground="#9CA3AF" FontSize="13"
+                   TextWrapping="Wrap" Margin="20"/>
+    </Grid>
+</UserControl>

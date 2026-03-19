@@ -1,0 +1,199 @@
+<Window x:Class="SsoTemplateFileGenerator.MarkDecoderEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Mark Mappings Editor"
+        Width="560" Height="560" MinWidth="400" MinHeight="300"
+        WindowStartupLocation="CenterOwner"
+        Background="#F0F2F5"
+        ResizeMode="CanResizeWithGrip">
+
+    <Window.Resources>
+        <Style TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style TargetType="Label">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="6,4"/>
+            <Setter Property="BorderBrush" Value="#C8CDD4"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Background" Value="#0078D4"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="4"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#006CBE"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Background" Value="#005A9E"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Background" Value="#C8CDD4"/>
+                                <Setter Property="Foreground" Value="#888"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="Background" Value="#6B7280"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Padding" Value="8,0"/>
+        </Style>
+
+        <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="Background" Value="#B91C1C"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Padding" Value="8,0"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#991B1B"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="SuccessButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="Background" Value="#107C10"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#0A6A0A"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Background" Value="#C8CDD4"/>
+                    <Setter Property="Foreground" Value="#888"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#DDE1E7"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="6"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="12,10,12,12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>  <!-- header text -->
+            <RowDefinition Height="8"/>
+            <RowDefinition Height="*"/>     <!-- grid -->
+            <RowDefinition Height="8"/>
+            <RowDefinition Height="Auto"/>  <!-- row buttons -->
+            <RowDefinition Height="8"/>
+            <RowDefinition Height="Auto"/>  <!-- paste section -->
+            <RowDefinition Height="8"/>
+            <RowDefinition Height="46"/>    <!-- save / cancel -->
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal">
+            <TextBlock Text="Intel Mark → ASML Mark mappings" FontWeight="SemiBold" FontSize="14"/>
+            <TextBlock x:Name="SourceLabel" Foreground="#9CA3AF" FontSize="11"
+                       VerticalAlignment="Center" Margin="10,0,0,0"/>
+        </StackPanel>
+
+        <!-- DataGrid -->
+        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="4">
+            <DataGrid x:Name="MappingsGrid"
+                      AutoGenerateColumns="False"
+                      CanUserAddRows="False"
+                      CanUserDeleteRows="False"
+                      CanUserReorderColumns="False"
+                      CanUserSortColumns="True"
+                      GridLinesVisibility="Horizontal"
+                      AlternatingRowBackground="#F8FAFB"
+                      BorderThickness="0"
+                      FontSize="13"
+                      SelectionMode="Single"
+                      HeadersVisibility="Column">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Intel Mark" Binding="{Binding IntelMark, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
+                    <DataGridTextColumn Header="ASML Mark"  Binding="{Binding AsmlMark,  UpdateSourceTrigger=PropertyChanged}" Width="*"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+
+        <!-- Row action buttons -->
+        <StackPanel Grid.Row="4" Orientation="Horizontal">
+            <Button Content="+ Add Row" Height="28" Width="90"
+                    Style="{StaticResource SecondaryButton}" Click="AddRow_Click"/>
+            <Button Content="✕ Delete Row" Height="28" Width="100" Margin="6,0,0,0"
+                    Style="{StaticResource DangerButton}" Click="DeleteRow_Click"/>
+        </StackPanel>
+
+        <!-- Paste section -->
+        <Border Grid.Row="6" Style="{StaticResource Card}" Padding="10,8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="6"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="8"/>
+                    <ColumnDefinition Width="90"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Row="0" Grid.ColumnSpan="3"
+                           Text="Paste rows (one per line — tab, comma, or space separated: IntelMark AsmlMark):"
+                           FontSize="11" Foreground="#6B7280"/>
+                <TextBox Grid.Row="2" Grid.Column="0"
+                         x:Name="PasteBox"
+                         AcceptsReturn="True" Height="64"
+                         TextWrapping="NoWrap" FontSize="11" FontFamily="Consolas"
+                         VerticalScrollBarVisibility="Auto"
+                         ToolTip="Paste rows from Excel or any text source, then click Apply"/>
+                <StackPanel Grid.Row="2" Grid.Column="2" VerticalAlignment="Top">
+                    <Button Content="Apply" Height="28"
+                            Style="{StaticResource PrimaryButton}" FontSize="11"
+                            Click="ApplyPaste_Click"/>
+                    <Button Content="Clear" Height="28" Margin="0,4,0,0"
+                            Style="{StaticResource SecondaryButton}" FontSize="11"
+                            Click="ClearPaste_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Save / Cancel -->
+        <Border Grid.Row="8" Style="{StaticResource Card}" Padding="10,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="120"/>
+                    <ColumnDefinition Width="8"/>
+                    <ColumnDefinition Width="100"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="0" Content="💾  Save" Height="34"
+                        Style="{StaticResource SuccessButton}" Click="Save_Click"/>
+                <Button Grid.Column="2" Content="Cancel" Height="34"
+                        Style="{StaticResource SecondaryButton}" Click="Cancel_Click"/>
+                <TextBlock Grid.Column="3" x:Name="StatusText"
+                           VerticalAlignment="Center" Margin="12,0"
+                           FontSize="12" TextWrapping="Wrap"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
